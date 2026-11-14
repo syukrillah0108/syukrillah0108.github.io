@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ardu-Teks — Lirik ke Kode Arduino</title>
+  <meta name="description" content="Ubah transkrip lagu (.srt/.vtt) menjadi kode Arduino yang menampilkan lirik berjalan sinkron di LCD, OLED, atau LED matrix MAX7219.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300b4a6'/%3E%3Cpath d='M7 10h18M7 16h12M7 22h15' stroke='%23062b2a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 11h16M8 16.5h10M8 22h13" stroke="#062b2a" stroke-width="3" stroke-linecap="round"/></svg>
+      </span>
+      <div>
+        <h1>Ardu-Teks</h1>
+        <p class="tagline">Transkrip lagu → lirik berjalan di layar Arduino</p>
+      </div>
+    </div>
+    <div class="summary-chips" id="summaryChips" aria-live="polite"></div>
+  </header>
+
+  <nav class="stepper" aria-label="Langkah wizard">
+    <ol id="stepper">
+      <li><button type="button" data-step="1"><span class="num">1</span><span class="lbl">Board</span></button></li>
+      <li><button type="button" data-step="2"><span class="num">2</span><span class="lbl">Layar</span></button></li>
+      <li><button type="button" data-step="3"><span class="num">3</span><span class="lbl">Transkrip</span></button></li>
+      <li><button type="button" data-step="4"><span class="num">4</span><span class="lbl">Draf Lirik</span></button></li>
+      <li><button type="button" data-step="5"><span class="num">5</span><span class="lbl">Animasi</span></button></li>
+      <li><button type="button" data-step="6"><span class="num">6</span><span class="lbl">Simulasi</span></button></li>
+      <li><button type="button" data-step="7"><span class="num">7</span><span class="lbl">Kode</span></button></li>
+    </ol>
+  </nav>
+
+  <main class="wizard">
+
+    <!-- ============ 1. BOARD ============ -->
+    <section class="step" data-step="1" aria-labelledby="h-step1">
+      <header class="step-head">
+        <h2 id="h-step1">Pilih board</h2>
+        <p>Board menentukan pin I2C/SPI, pin tombol SYNC, dan baud rate Serial.</p>
+      </header>
+      <div class="option-grid" id="boardGrid" role="radiogroup" aria-label="Board"></div>
+    </section>
+
+    <!-- ============ 2. LAYAR ============ -->
+    <section class="step" data-step="2" aria-labelledby="h-step2" hidden>
+      <header class="step-head">
+        <h2 id="h-step2">Pilih layar</h2>
+        <p>Pilih modul tampilan yang terpasang. Pengaturan tambahan muncul sesuai jenis layar.</p>
+      </header>
+      <div class="option-grid" id="displayGrid" role="radiogroup" aria-label="Layar"></div>
+
+      <div class="panel" id="displayOptions" hidden>
+        <h3>Pengaturan layar &amp; pin</h3>
+        <div class="form-grid">
+          <label class="field" data-show="i2c">
+            <span>Alamat I2C (hex)</span>
+            <input type="text" id="optI2c" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x27">
+            <small>Umumnya 0x27 / 0x3F untuk LCD, 0x3C / 0x3D untuk OLED.</small>
+          </label>
+          <label class="field" data-show="max">
+            <span>Jumlah modul MAX7219</span>
+            <select id="optModules"></select>
+            <small>Modul 8x8 yang dirangkai (FC-16).</small>
+          </label>
+          <label class="field" data-show="max">
+            <span>Pin CS</span>
+            <input type="text" id="optCs" autocomplete="off" spellcheck="false">
+            <small>DIN &amp; CLK memakai pin hardware SPI board.</small>
+          </label>
+          <label class="field">
+            <span>Pin tombol SYNC</span>
+            <input type="text" id="optSync" autocomplete="off" spellcheck="false">
+            <small>Tombol antara pin ini dan GND (INPUT_PULLUP).</small>
+          </label>
+          <label class="field check">
+            <input type="checkbox" id="optAuto">
+            <span>Mulai otomatis saat board menyala (tanpa menunggu tombol)</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. IMPORT ============ -->
+    <section class="step" data-step="3" aria-labelledby="h-step3" hidden>
+      <header class="step-head">
+        <h2 id="h-step3">Import transkrip</h2>
+        <p>Format yang didukung: <code>.srt</code>, <code>.vtt</code>, atau <code>.txt</code> (satu baris = satu lirik).</p>
+      </header>
+
+      <label class="dropzone" id="dropzone" for="fileInput" tabindex="0">
+        <input type="file" id="fileInput" accept=".srt,.vtt,.txt,text/plain,text/vtt" hidden>
+        <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <strong>Tarik &amp; lepas file di sini</strong>
+        <span>atau klik untuk memilih file</span>
+      </label>
+
+      <div class="row-actions">
+        <button type="button" class="btn" id="btnSample">Muat contoh lirik</button>
+        <button type="button" class="btn ghost" id="btnSampleWords">Contoh subtitle per kata</button>
+        <button type="button" class="btn ghost" id="btnTogglePaste" aria-expanded="false">Tempel teks…</button>
+      </div>
+
+      <div class="panel" id="pastePanel" hidden>
+        <label class="field">
+          <span>Tempel isi SRT / VTT / teks</span>
+          <textarea id="pasteArea" rows="8" spellcheck="false" placeholder="1&#10;00:00:01,000 --> 00:00:04,000&#10;Baris lirik pertama"></textarea>
+        </label>
+        <button type="button" class="btn" id="btnParsePaste">Proses teks</button>
+      </div>
+
+      <div class="import-result" id="importResult" hidden></div>
+    </section>
+
+    <!-- ============ 4. DRAF LIRIK ============ -->
+    <section class="step" data-step="4" aria-labelledby="h-step4" hidden>
+      <header class="step-head">
+        <h2 id="h-step4">Draf lirik</h2>
+        <p>Edit waktu &amp; teks langsung di tabel. Format waktu <code>mm:ss,ms</code> atau <code>mm:ss.ms</code>.</p>
+      </header>
+
+      <div class="notice info" id="perWordBanner" hidden>
+        <div>
+          <strong>Terdeteksi subtitle per kata.</strong>
+          <span>Sebagian besar baris hanya berisi satu kata. Gabungkan menjadi frasa agar enak dibaca di layar.</span>
+        </div>
+        <button type="button" class="btn" id="btnMergeSuggest">Gabung sekarang</button>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="btn" id="btnAddRow">+ Tambah baris</button>
+        <div class="toolbar-group">
+          <label class="inline-field" for="maxChars">Maks karakter per baris</label>
+          <input type="number" id="maxChars" min="4" max="120" value="32">
+          <button type="button" class="btn" id="btnMerge" title="Gabung baris berurutan jika jarak ≤ 1000 ms dan panjang gabungan ≤ maks karakter">Gabung baris</button>
+          <button type="button" class="btn ghost" id="btnUndo" hidden>Batalkan</button>
+        </div>
+        <span class="toolbar-stat" id="lyricStats"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="lyrics-table">
+          <thead>
+            <tr><th class="c-num">#</th><th class="c-time">Waktu Mulai</th><th class="c-time">Waktu Selesai</th><th>Teks Lirik</th><th class="c-del"><span class="sr-only">Hapus</span></th></tr>
+          </thead>
+          <tbody id="lyricsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 5. ANIMASI ============ -->
+    <section class="step" data-step="5" aria-labelledby="h-step5" hidden>
+      <header class="step-head">
+        <h2 id="h-step5">Pilih animasi</h2>
+        <p>Animasi diterapkan ke setiap baris lirik selama baris itu aktif.</p>
+      </header>
+      <div class="pick-group" id="animGrid" role="radiogroup" aria-label="Animasi"></div>
+
+      <div class="panel anim-panel">
+        <div class="anim-settings">
+          <p class="anim-desc" id="animDesc"></p>
+          <label class="field">
+            <span>Kecepatan: <output id="speedOut">150</output> ms/langkah</span>
+            <input type="range" id="speed" min="20" max="1000" step="10" value="150">
+            <small id="speedHint">Semakin kecil semakin cepat.</small>
+          </label>
+          <label class="field check">
+            <input type="checkbox" class="hold-toggle">
+            <span>Tahan teks sampai baris berikutnya muncul (tidak hilang di jeda)</span>
+          </label>
+        </div>
+        <div class="preview-col">
+          <div class="preview-box">
+            <span class="preview-label">Preview</span>
+            <canvas id="previewCanvas" class="pixel-canvas" aria-label="Preview animasi"></canvas>
+          </div>
+          <div class="switcher-row">
+            <span class="switcher-label">Layar</span>
+            <div class="pick-group small" data-switch="display"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6. SIMULASI ============ -->
+    <section class="step" data-step="6" aria-labelledby="h-step6" hidden>
+      <header class="step-head">
+        <h2 id="h-step6">Simulasi tampilan</h2>
+        <p>Logika simulasi sama dengan kode Arduino: waktu dihitung sejak tombol SYNC ditekan.</p>
+      </header>
+
+      <div class="sim-stage" id="simStage">
+        <canvas id="simCanvas" class="pixel-canvas" aria-label="Simulasi layar"></canvas>
+      </div>
+
+      <div class="sim-now">
+        <span class="sim-badge" id="simLineNo">—</span>
+        <span id="simLineText" class="sim-text">Jeda (tidak ada lirik aktif)</span>
+      </div>
+
+      <div class="sim-controls">
+        <button type="button" class="btn icon" id="simPrev" title="Baris sebelumnya" aria-label="Baris sebelumnya">⏮</button>
+        <button type="button" class="btn primary icon" id="simPlay" aria-label="Putar">▶</button>
+        <button type="button" class="btn icon" id="simNext" title="Baris berikutnya" aria-label="Baris berikutnya">⏭</button>
+        <input type="range" id="simTimeline" min="0" max="1000" step="10" value="0" aria-label="Timeline">
+        <span class="sim-time" id="simTime">0:00.0 / 0:00.0</span>
+      </div>
+
+      <div class="sim-extra">
+        <label class="inline-field">Kecepatan putar
+          <select id="simRate">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <label class="btn ghost small" for="audioInput">♫ Putar bersama audio…</label>
+        <input type="file" id="audioInput" accept="audio/*" hidden>
+        <span class="muted" id="audioName"></span>
+        <audio id="audioEl" preload="auto"></audio>
+      </div>
+
+      <div class="switcher">
+        <div class="switcher-row">
+          <span class="switcher-label">Layar</span>
+          <div class="pick-group small" data-switch="display"></div>
+        </div>
+        <div class="switcher-row">
+          <span class="switcher-label">Animasi</span>
+          <div class="pick-group small" data-switch="anim"></div>
+        </div>
+        <label class="field check">
+          <input type="checkbox" class="hold-toggle">
+          <span>Tahan teks sampai baris berikutnya muncul</span>
+        </label>
+      </div>
+
+      <div class="info-cols">
+        <div class="panel">
+          <h3>Wiring kabel</h3>
+          <div id="simWiring"></div>
+        </div>
+        <div class="panel">
+          <h3>Library yang harus di-install</h3>
+          <div id="simLibs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 7. KODE ============ -->
+    <section class="step" data-step="7" aria-labelledby="h-step7" hidden>
+      <header class="step-head">
+        <h2 id="h-step7">Kode Arduino</h2>
+        <p>Salin atau unduh sketch, buka di Arduino IDE, install library, lalu upload.</p>
+      </header>
+
+      <div id="codeWarnings"></div>
+
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-file" id="codeFilename">sketch.ino</span>
+          <span class="code-meta" id="codeMeta"></span>
+          <div class="code-actions">
+            <button type="button" class="btn" id="btnCopy">Salin</button>
+            <button type="button" class="btn primary" id="btnDownload">Download .ino</button>
+          </div>
+        </div>
+        <pre class="code" id="codeView" tabindex="0"><code></code></pre>
+      </div>
+
+      <div class="info-cols">
+        <div class="panel">
+          <h3>Wiring kabel</h3>
+          <div id="codeWiring"></div>
+        </div>
+        <div class="panel">
+          <h3>Library</h3>
+          <div id="codeLibs"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="step-error" id="stepError" role="alert" hidden></div>
+
+    <footer class="wizard-nav">
+      <button type="button" class="btn" id="btnBack">← Kembali</button>
+      <span class="nav-pos" id="navPos">Langkah 1 dari 7</span>
+      <button type="button" class="btn primary" id="btnNext">Lanjut →</button>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/srt.js"></script>
+  <script src="js/boards.js"></script>
+  <script src="js/displays.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/codegen.js"></script>
+  <script src="js/simulate.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
