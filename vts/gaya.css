@@ -1,0 +1,79 @@
+:root {
+  --latar: #cfdcd9;      /* di belakang model: terang agar tangan & kaos hitam sama-sama jelas */
+  --kertas: #ffffff;
+  --tinta: #14201f;
+  --samar: #566764;
+  --garis: #d9e2e0;
+  --stabilo: #ffdf3d;    /* kata yang sedang diperagakan, di teks maupun di depan model */
+  --nyala: #c62828;
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--tinta);
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--latar); overflow: hidden; }
+main { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr); }
+@media (min-width: 900px) { main { grid-template-rows: minmax(0, 1fr) 270px; } }
+
+.panggung { position: relative; min-height: 0; background: var(--latar); }
+#model { position: absolute; inset: 0; background: var(--latar); }
+#model canvas { width: 100%; height: 100%; display: block; outline: 0; }
+
+.pilih {
+  position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px;
+  display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--samar);
+}
+.pilih select {
+  font: inherit; font-weight: 600; color: var(--tinta); background: var(--kertas);
+  border: 0; border-radius: 8px; padding: 0 10px; min-height: 40px; max-width: 60vw;
+}
+
+#papan {
+  position: absolute; inset: auto 0 14%; margin-inline: auto; width: fit-content; max-width: 92%;
+  padding: .12em .5em .18em; border-radius: 10px; background: var(--stabilo);
+  font-size: clamp(28px, 7.4vmin, 56px); line-height: 1.15; font-weight: 700; text-align: center; overflow-wrap: anywhere;
+  opacity: 0; scale: .94; transition: opacity .12s, scale .12s; pointer-events: none;
+}
+#papan.ada { opacity: 1; scale: 1; }
+#muat { position: absolute; inset: auto 0 12px; text-align: center; color: var(--samar); padding: 0 16px; }
+#muat:empty { display: none; }
+
+.ucapan { min-height: 0; display: flex; flex-direction: column; background: var(--kertas); }
+#teks {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  width: 100%; max-width: 900px; margin: 0 auto; padding: 16px 20px 8px;
+  font-size: clamp(24px, 6.4vw, 34px); line-height: 1.35; font-weight: 500;
+}
+#teks p + p { margin-top: .35em; }
+#teks .kosong { color: var(--samar); font-size: .75em; font-weight: 400; }
+#teks span { border-radius: 5px; padding: 0 .12em; margin: 0 -.12em; }
+#teks .baru::before { content: "\A"; white-space: pre; }
+#teks .sementara { color: var(--samar); }
+#teks .kini { background: var(--stabilo); color: var(--tinta); }
+
+.kendali {
+  display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--garis);
+  padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); width: 100%; max-width: 900px; margin: 0 auto;
+}
+#status { flex: 1; font-size: 15px; color: var(--samar); }
+#status.galat { color: var(--nyala); }
+#mic {
+  flex: none; width: 64px; height: 64px; border: 0; border-radius: 50%; background: var(--tinta); cursor: pointer;
+  touch-action: manipulation;
+}
+#mic svg { width: 30px; height: 30px; display: block; margin: auto; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+#mic svg rect { fill: #fff; stroke: none; }
+#mic[aria-pressed="true"] { background: var(--nyala); }
+#mic.dengar { animation: denyut 1.6s ease-out infinite; }
+#mic:disabled { opacity: .35; cursor: not-allowed; }
+@keyframes denyut { from { box-shadow: 0 0 0 0 rgb(198 40 40 / .45); } to { box-shadow: 0 0 0 16px rgb(198 40 40 / 0); } }
+:focus-visible { outline: 3px solid #0b6bcb; outline-offset: 2px; }
+
+/* HP dimiringkan */
+@media (orientation: landscape) and (max-height: 560px) {
+  main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  #teks { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mic.dengar { animation: none; }
+  #papan { transition: none; }
+}

@@ -1,0 +1,62 @@
+# Suara ke Isyarat
+
+Ucapan menjadi teks dan gerakan bahasa isyarat (model 3D) secara langsung. Halaman statis tanpa server: cukup dibuka di
+**Google Chrome** di Android atau komputer.
+
+- Teks tampil langsung di bawah model, dan kata yang sedang diperagakan disorot kuning.
+- Kata yang belum punya gerakan ditampilkan sebagai tulisan di depan model.
+- Bila ucapan terlalu cepat, gerakan dipercepat, lalu kata yang sudah terlalu lama tertinggal dilompati. Teksnya tetap lengkap.
+
+Suara diolah oleh layanan pengenal suara Chrome, jadi butuh internet. Halaman ini tidak merekam atau menyimpan suara.
+Gerakan mengikuti urutan kata bahasa Indonesia, jadi ini alat bantu, bukan terjemahan tata bahasa isyarat yang lengkap.
+
+## Menjalankan di komputer
+```
+python3 -m http.server 8080
+```
+Buka `http://localhost:8080`. Mic hanya diizinkan di `localhost` atau alamat `https`.
+
+## Menambah bahasa isyarat
+1. Unduh label project dari studio `isyarat-web` (tombol unduh JSON).
+2. Taruh berkasnya di folder `label/`.
+3. Tambahkan namanya di `label/daftar.json`:
+   ```json
+   ["BISINDO-label.json", "SIBI-label.json"]
+   ```
+Nama di pilihan diambil dari nama berkas. Memperbarui label cukup dengan menimpa berkas lamanya.
+
+## Mengatur kata: `kamus.json`
+| Bagian | Isi |
+|---|---|
+| `lewati` | Kata yang tidak digerakkan (yang, di, ke, …). Kata yang punya label tetap digerakkan. |
+| `samakan` | Kata lain untuk label yang sudah ada, misalnya `"mengerti": "paham"` |
+| `jangan_potong` | Kata yang imbuhannya tidak boleh dilepas karena artinya berubah, misalnya "sebelum" bukan "belum" |
+
+Imbuhan dilepas otomatis bila kata dasarnya punya label (membuka → buka).
+
+## Isi folder
+| Lokasi | Isi |
+|---|---|
+| `js/app.js` | Menyambungkan suara, teks, dan gerakan |
+| `js/suara.js` | Pengenal suara Chrome |
+| `js/kalimat.js` | Memilih kata mana yang digerakkan |
+| `js/pemutar.js` | Model 3D dan antrean gerakan |
+| `js/gerak/` | Mesin gerak dari studio (`sim.js` disesuaikan untuk ucapan langsung) |
+| `models/` | Model 3D. Nama berkasnya diatur di `js/app.js` |
+| `lib/three/` | three.js 0.186.1 (MIT) |
+
+## Sumber label BISINDO
+Gerakan dibuat dengan mengacu pada sumber berikut. Sumber tiap label tercatat di berkas labelnya.
+
+| Sumber | Lisensi | Label |
+|---|---|---|
+| Wikimedia Commons (Wikibility/Badak Ironman) | CC BY-SA 4.0 | 74 |
+| Kaggle "BISINDO-Native" (Mahardika Pratama) | Apache 2.0 | 61 |
+| Kaggle "Dataset_Bisindo_Video_Fixed" (Carlen Asadel Axelle) | MIT | 41 |
+| Kaggle "BISINDO 40 Kata mp4" (anggiyohanespardede) | MIT | 37 |
+| Kaggle WL-BISINDO, varian Banten (Kindy dkk. 2025) | CC BY-NC 4.0 | 22 |
+| Kaggle "Dataset BISINDO Huruf, Angka dan Kata" (tatyaaulya) | CC BY 4.0 | 11 |
+| Kaggle "bisindo-dataset" (Maria Natio) | MIT | 5 |
+| Kaggle "Dataset Bahasa Isyarat Dinamis (BISINDO)" (Muhammad Rizki Ramadan) | MIT | 5 |
+| Kaggle "dataset bisindo" (Aulia Rizki) | MIT | 3 |
+| Kaggle "Bahasa Isyarat Indonesia Dinamis" (muhammaddhiaulhaq) | MIT | 3 |

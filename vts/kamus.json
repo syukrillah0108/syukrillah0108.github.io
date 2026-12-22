@@ -1,0 +1,24 @@
+{
+  "lewati": [
+    "yang", "di", "ke", "dari", "pada", "untuk", "dengan", "dan", "adalah", "ialah", "merupakan", "itu", "nya", "sih", "kok",
+    "deh", "dong", "nah", "lah", "ya", "yah", "eh", "em", "hmm", "oh", "jadi", "akan", "para", "oleh", "agar", "supaya",
+    "apakah", "bahwa", "si", "pun"
+  ],
+  "samakan": {
+    "mengerti": "paham", "ngerti": "paham", "memahami": "paham",
+    "nggak": "tidak", "enggak": "tidak", "gak": "tidak", "ga": "tidak", "ngga": "tidak", "tak": "tidak",
+    "udah": "sudah", "telah": "sudah",
+    "gimana": "bagaimana", "ngapain": "lagi ngapain", "dimana": "di mana", "kemana": "ke mana",
+    "tetapi": "tapi", "namun": "tapi",
+    "papa": "ayah", "mama": "ibu",
+    "ingin": "mau", "pengen": "mau",
+    "makasih": "terima kasih", "hai": "halo", "capek": "lelah", "gembira": "senang", "kasihan": "belas kasihan",
+    "nol": "0", "satu": "1", "dua": "2", "tiga": "3", "empat": "4", "lima": "5", "enam": "6", "tujuh": "7", "delapan": "8",
+    "sembilan": "9", "sepuluh": "10",
+    "lihat": "melihat", "baca": "membaca", "tulis": "menulis", "bicara": "berbicara"
+  },
+  "jangan_potong": [
+    "beruang", "berikut", "berikutnya", "menarik", "sebelum", "sebelumnya", "setelah", "setelahnya", "sesudah", "sesudahnya",
+    "sebaiknya", "perbaikan", "memperbaiki", "diperbaiki", "penduduk", "kedudukan", "peringatan", "memperingati", "kekasih"
+  ]
+}
