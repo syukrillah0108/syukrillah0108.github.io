@@ -1,9 +1,11 @@
 # Suara ke Isyarat
 
-Ucapan menjadi teks dan gerakan bahasa isyarat (model 3D) secara langsung. Halaman statis tanpa server: cukup dibuka di
+Untuk mengobrol antara teman tuli dan orang yang tidak bisa bahasa isyarat, di satu layar: ucapan menjadi teks dan
+gerakan bahasa isyarat (model 3D) secara langsung, dan balasannya diketik. Halaman statis tanpa server: cukup dibuka di
 **Google Chrome** di Android atau komputer.
 
-- Teks tampil langsung di bawah model, dan kata yang sedang diperagakan disorot kuning.
+- Tampilannya seperti chat: ucapan di kiri, pesan yang diketik di kanan. Pesan yang diketik tidak diperagakan.
+- Kata yang sedang diperagakan disorot kuning.
 - Kata yang belum punya gerakan ditampilkan sebagai tulisan di depan model.
 - Bila ucapan terlalu cepat, gerakan dipercepat, lalu kata yang sudah terlalu lama tertinggal dilompati. Teksnya tetap lengkap.
 
@@ -37,7 +39,7 @@ Imbuhan dilepas otomatis bila kata dasarnya punya label (membuka → buka).
 ## Isi folder
 | Lokasi | Isi |
 |---|---|
-| `js/app.js` | Menyambungkan suara, teks, dan gerakan |
+| `js/app.js` | Menyambungkan suara, chat, dan gerakan |
 | `js/suara.js` | Pengenal suara Chrome |
 | `js/kalimat.js` | Memilih kata mana yang digerakkan |
 | `js/pemutar.js` | Model 3D dan antrean gerakan |

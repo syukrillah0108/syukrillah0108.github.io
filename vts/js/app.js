@@ -1,12 +1,12 @@
-// Menyambungkan suara -> teks -> gerakan. Teks jalan sendiri: tetap tampil walaupun model 3D gagal dimuat.
+// Menyambungkan suara -> teks -> gerakan, dan pesan yang diketik. Teks jalan sendiri: tetap tampil walaupun model 3D gagal dimuat.
 import { Suara, chrome } from './suara.js';
 import { Kamus, Ucapan } from './kalimat.js';
 
 const MODEL = './models/model-kartun.glb';
-const SIMPAN = 60; // ucapan terlama dibuang dari layar bila lebih dari ini
+const SIMPAN = 200; // gelembung terlama dibuang dari layar bila lebih dari ini
 
 const $ = (s) => document.querySelector(s);
-const el = { teks: $('#teks'), status: $('#status'), mic: $('#mic'), label: $('#label'), papan: $('#papan'), muat: $('#muat') };
+const el = { teks: $('#teks'), status: $('#status'), mic: $('#mic'), label: $('#label'), papan: $('#papan'), muat: $('#muat'), kirim: $('#kirim'), tulis: $('#tulis'), tombolKirim: $('#tombol-kirim') };
 const json = async (url) => {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url} tidak ditemukan`);
@@ -14,43 +14,81 @@ const json = async (url) => {
 };
 
 let pemutar = null, kamus = null, kini = null;
-const ucapan = new Map(); // sesi -> { data: Ucapan, p }
+const ucapan = new Map(); // sesi -> { data: Ucapan, gelembung: [p] }
 
 /* ---------- Teks ---------- */
+// Teks terbaru selalu terlihat, kecuali pengguna sedang menggulir ke atas untuk membaca ulang.
+let ikut = true;
+const keBawah = () => { if (ikut) el.teks.scrollTop = el.teks.scrollHeight; };
+el.teks.addEventListener('scroll', () => { ikut = el.teks.scrollHeight - el.teks.scrollTop - el.teks.clientHeight < 40; }, { passive: true });
+new ResizeObserver(keBawah).observe(el.teks); // bilah alamat muncul/hilang, HP dimiringkan
+
+// Gelembung baru di paling bawah. dari: 'suara' (yang bicara, kiri) | 'ketik' (yang menulis, kanan)
+function gelembung(dari) {
+  el.teks.querySelector('.kosong')?.remove();
+  const p = document.createElement('p');
+  p.className = dari;
+  el.teks.append(p);
+  while (el.teks.children.length > SIMPAN) el.teks.firstElementChild.remove();
+  for (const [sesi, u] of ucapan) if (sesi !== suara.sesi && u.gelembung.length && u.gelembung.every((x) => !x.isConnected)) ucapan.delete(sesi);
+  return p;
+}
+
 function terima(sesi, potongan) {
   let u = ucapan.get(sesi);
   if (!u) {
     if (!potongan.length) return;
-    el.teks.querySelector('.kosong')?.remove();
-    u = { data: new Ucapan(kamus), p: document.createElement('p') };
+    u = { data: new Ucapan(kamus), gelembung: [] };
     ucapan.set(sesi, u);
-    el.teks.append(u.p);
-    while (ucapan.size > SIMPAN) { const [tua, x] = ucapan.entries().next().value; x.p.remove(); ucapan.delete(tua); }
   }
   u.data.perbarui(potongan, performance.now());
   tulis(u);
   gerakkan();
 }
 
-function tulis({ data, p }) {
-  const diBawah = el.teks.scrollHeight - el.teks.scrollTop - el.teks.clientHeight < 60;
-  data.kata.forEach((k, i) => {
-    let s = p.children[i];
-    if (!s) { if (i) p.append(' '); s = document.createElement('span'); p.append(s); }
-    if (s.textContent !== k.teks) s.textContent = k.teks;
-    s.classList.toggle('sementara', i >= data.final);
-    s.classList.toggle('baru', i > 0 && k.baris !== data.kata[i - 1].baris);
+// Satu gelembung per kalimat, supaya balasan yang diketik di tengah ucapan panjang tetap pada urutannya.
+function tulis(u) {
+  const { kata, final } = u.data, kalimat = [];
+  kata.forEach((k, i) => { if (!i || k.baris !== kata[i - 1].baris) kalimat.push([]); kalimat.at(-1).push(k); });
+  let n = 0;
+  kalimat.forEach((isi, b) => {
+    const p = (u.gelembung[b] ||= gelembung('suara'));
+    isi.forEach((k, i) => {
+      let s = p.children[i];
+      if (!s) { if (i) p.append(' '); s = document.createElement('span'); p.append(s); }
+      if (s.textContent !== k.teks) s.textContent = k.teks;
+      s.classList.toggle('sementara', n++ >= final);
+    });
+    while (p.children.length > isi.length) { p.lastChild.remove(); if (p.lastChild?.nodeType === 3) p.lastChild.remove(); }
   });
-  while (p.children.length > data.kata.length) { p.lastChild.remove(); if (p.lastChild?.nodeType === 3) p.lastChild.remove(); }
-  if (diBawah) el.teks.scrollTop = el.teks.scrollHeight;
+  for (const p of u.gelembung.splice(kalimat.length)) p.remove();
+  keBawah();
 }
 
 function sorot(token) {
   for (const s of kini || []) s.classList.remove('kini');
   const u = token && ucapan.get(token.sesi);
-  kini = u ? [...u.p.children].slice(token.kata, token.kata + token.banyak) : null;
+  kini = u ? u.gelembung.flatMap((p) => [...p.children]).slice(token.kata, token.kata + token.banyak) : null;
   for (const s of kini || []) s.classList.add('kini');
 }
+
+/* ---------- Pesan yang diketik ---------- */
+// Tidak diperagakan: pesan ini untuk dibaca orang yang bicara.
+el.kirim.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const teks = el.tulis.value.trim();
+  if (!teks) return;
+  gelembung('ketik').textContent = teks;
+  el.tulis.value = '';
+  ikut = true;
+  keBawah();
+});
+el.tulis.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  el.kirim.requestSubmit();
+});
+el.tombolKirim.addEventListener('pointerdown', (e) => e.preventDefault()); // papan ketik HP tidak tertutup saat mengirim
 
 /* ---------- Gerakan ---------- */
 function gerakkan() {

@@ -2,10 +2,10 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#cfdcd9">
   <title>Suara ke Isyarat</title>
-  <meta name="description" content="Ucapan menjadi teks dan gerakan bahasa isyarat secara langsung di Google Chrome.">
+  <meta name="description" content="Ngobrol dengan teman tuli: ucapan menjadi teks dan gerakan bahasa isyarat, balasannya diketik.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤟</text></svg>">
   <link rel="stylesheet" href="./gaya.css">
   <script type="importmap">
@@ -22,14 +22,18 @@
       <p id="muat">Memuat model 3D…</p>
     </section>
 
-    <section class="ucapan">
-      <div id="teks" aria-live="polite"><p class="kosong">Tekan tombol mic, lalu mulai bicara. Ucapan akan muncul di sini.</p></div>
-      <div class="kendali">
+    <section class="obrolan" aria-label="Obrolan">
+      <div id="teks" role="log" aria-live="polite"><p class="kosong">Yang bicara: tekan tombol mic. Yang menulis: ketik pesan di bawah.</p></div>
+      <form class="kendali" id="kirim">
         <p id="status" role="status">Suara diolah layanan pengenal suara Chrome lewat internet.</p>
+        <textarea id="tulis" rows="1" maxlength="1000" placeholder="Tulis pesan…" aria-label="Tulis pesan" enterkeyhint="send" autocomplete="off"></textarea>
+        <button id="tombol-kirim" type="submit" aria-label="Kirim pesan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+        </button>
         <button id="mic" type="button" aria-pressed="false" aria-label="Nyalakan mic">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
         </button>
-      </div>
+      </form>
     </section>
   </main>
 </body>

@@ -6,13 +6,15 @@
   --garis: #d9e2e0;
   --stabilo: #ffdf3d;    /* kata yang sedang diperagakan, di teks maupun di depan model */
   --nyala: #c62828;
+  --bicara: #e8eeed;     /* gelembung yang bicara */
+  --ketik: #1d5c55;      /* gelembung yang menulis */
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--tinta);
 }
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--latar); overflow: hidden; }
-main { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr); }
-@media (min-width: 900px) { main { grid-template-rows: minmax(0, 1fr) 270px; } }
+main { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1.75fr) minmax(0, 1fr); }
+@media (min-width: 900px) { main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 32vw, 460px); } }
 
 .panggung { position: relative; min-height: 0; background: var(--latar); }
 #model { position: absolute; inset: 0; background: var(--latar); }
@@ -37,42 +39,50 @@ main { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1.35fr) minm
 #muat { position: absolute; inset: auto 0 12px; text-align: center; color: var(--samar); padding: 0 16px; }
 #muat:empty { display: none; }
 
-.ucapan { min-height: 0; display: flex; flex-direction: column; background: var(--kertas); }
+.obrolan { min-height: 0; display: flex; flex-direction: column; background: var(--kertas); }
 #teks {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  width: 100%; max-width: 900px; margin: 0 auto; padding: 16px 20px 8px;
-  font-size: clamp(24px, 6.4vw, 34px); line-height: 1.35; font-weight: 500;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 14px 10px;
+  font-size: clamp(18px, 4.8vw, 21px); line-height: 1.4;
 }
-#teks p + p { margin-top: .35em; }
-#teks .kosong { color: var(--samar); font-size: .75em; font-weight: 400; }
+#teks p { flex: none; max-width: 86%; padding: .4em .75em .45em; border-radius: 16px; overflow-wrap: anywhere; }
+#teks .suara { background: var(--bicara); border-bottom-left-radius: 4px; }
+#teks .ketik { background: var(--ketik); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; white-space: pre-wrap; }
+#teks .kosong { max-width: none; padding: 0 4px; color: var(--samar); font-size: .9em; }
 #teks span { border-radius: 5px; padding: 0 .12em; margin: 0 -.12em; }
-#teks .baru::before { content: "\A"; white-space: pre; }
 #teks .sementara { color: var(--samar); }
 #teks .kini { background: var(--stabilo); color: var(--tinta); }
 
 .kendali {
-  display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--garis);
-  padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); width: 100%; max-width: 900px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; border-top: 1px solid var(--garis);
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
 }
-#status { flex: 1; font-size: 15px; color: var(--samar); }
+#status { flex: 1 0 100%; font-size: 14px; color: var(--samar); }
 #status.galat { color: var(--nyala); }
-#mic {
-  flex: none; width: 64px; height: 64px; border: 0; border-radius: 50%; background: var(--tinta); cursor: pointer;
-  touch-action: manipulation;
+#tulis {
+  flex: 1; min-width: 0; min-height: 48px; max-height: 120px; field-sizing: content; resize: none;
+  font: inherit; font-size: 18px; line-height: 1.35; color: var(--tinta); background: var(--kertas);
+  border: 1px solid #83928f; border-radius: 24px; padding: 11px 18px;
 }
-#mic svg { width: 30px; height: 30px; display: block; margin: auto; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+#tulis::placeholder { color: var(--samar); }
+.kendali button { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--tinta); cursor: pointer; touch-action: manipulation; }
+.kendali svg { width: 24px; height: 24px; display: block; margin: auto; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #mic svg rect { fill: #fff; stroke: none; }
+#tombol-kirim { background: var(--ketik); }
+#tulis:placeholder-shown + #tombol-kirim { display: none; } /* kosong: cukup tombol mic */
 #mic[aria-pressed="true"] { background: var(--nyala); }
 #mic.dengar { animation: denyut 1.6s ease-out infinite; }
 #mic:disabled { opacity: .35; cursor: not-allowed; }
-@keyframes denyut { from { box-shadow: 0 0 0 0 rgb(198 40 40 / .45); } to { box-shadow: 0 0 0 16px rgb(198 40 40 / 0); } }
+@keyframes denyut { from { box-shadow: 0 0 0 0 rgb(198 40 40 / .45); } to { box-shadow: 0 0 0 12px rgb(198 40 40 / 0); } }
 :focus-visible { outline: 3px solid #0b6bcb; outline-offset: 2px; }
 
 /* HP dimiringkan */
-@media (orientation: landscape) and (max-height: 560px) {
-  main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
-  #teks { font-size: 24px; }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) and (max-width: 899px) {
+  main { grid-template: minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); }
+  #teks { font-size: 18px; }
 }
+/* Papan ketik HP terbuka: obrolan mendapat tempat lebih */
+@media (max-width: 559px) and (max-height: 560px) { main { grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr); } }
 @media (prefers-reduced-motion: reduce) {
   #mic.dengar { animation: none; }
   #papan { transition: none; }

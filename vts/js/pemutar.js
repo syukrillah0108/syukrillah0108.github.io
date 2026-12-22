@@ -9,11 +9,19 @@ import { PoseConverter } from './gerak/convert.js';
 import { describe, isRangka, skeletonRig } from './gerak/rangka.js';
 
 const HP = matchMedia('(pointer: coarse)').matches;
-const BINGKAI = { tengah: 1.33, tinggi: 1.24, lebar: 1.02 }; // ruang isyarat yang harus selalu terlihat (m)
+// Ruang yang terlihat kamera (m): setengah lebar, batas atas, batas bawah.
+const DEKAT = { samping: 0.42, atas: 1.78, bawah: 0.8 }; // biasanya: model tampak besar
+const TEPI = 0.045;    // sela antara sendi jari terluar dan tepi layar (m)
+const JAUH = 0.6;      // setengah lebar terbesar untuk ayunan tangan antarkata (m)
+const TURUN = 0.9;     // pergelangan di bawah ini (m) = tangan tergantung, tidak perlu terlihat
+
+// Letak titik (x, y, z) di layar: makin dekat ke kamera, tampak makin ke tepi. -> [jarak ke samping, tinggi]
+const tampak = (x, y, z) => { const p = 1.8 / (1.8 - z); return [Math.abs(x) * p, 1.3 + (y - 1.3) * p]; };
 const SANTAI = 1.2;    // jeda tanpa ucapan sebelum tangan turun (detik)
 const TERTINGGAL = 12; // sisa antrean yang dianggap terlalu jauh dari ucapan (detik) ...
 const KEJAR = 5;       // ... lalu dipotong menjadi sekian
 
+const _titik = new THREE.Vector3();
 const JEDA = { kind: 'word', diam: true, wait: 0.02 }; // memberi waktu mencari jalur sebelum gerakan pertama
 
 export class Pemutar {
@@ -27,6 +35,8 @@ export class Pemutar {
     const s = mergeSettings();
     Object.assign(s.scene, { background: getComputedStyle(wadah).backgroundColor, floor: false });
     this.viewer.applySettings(s);
+    this.ruang = { ...DEKAT };
+    this._ruangEntri = new WeakMap();
     this.viewer.setView = () => this._bingkai();
     new ResizeObserver(() => { this.viewer.resize(); this._bingkai(); }).observe(wadah);
   }
@@ -36,6 +46,7 @@ export class Pemutar {
     await viewer.load(url);
     this.rangka = describe(viewer.model, viewer.modelRoot);
     this.rig = new Rig(viewer.model, viewer.modelRoot);
+    this.jari = this.rig.vars.filter((v) => v.group.startsWith('jari-'));
     this.sim = new Simulator(this.rig, {
       onToken: (i) => this._tampil(this.sim.tokens[i]),
       onFrame() {},
@@ -45,6 +56,7 @@ export class Pemutar {
     viewer.ask = new Ask(() => this.sim.ask); viewer.ask.setRig(this.rig);
     viewer.frameCallbacks.add((dt) => {
       this.sim.update(dt);
+      this._kamera(dt);
       if (!this.sim.playing && this.diam !== null && (this.diam += dt) > SANTAI) { this.diam = null; this._santai(); }
     });
     this.diam = null;
@@ -96,7 +108,7 @@ export class Pemutar {
   // Tambahkan token ke antrean. Makin tertinggal dari ucapan, makin cepat.
   tambah(token) {
     if (!this.sim || !token.length) return;
-    const isi = gabung(token).map((t) => (t.entry ? { ...t, entry: this._entri(t.entry) } : t));
+    const isi = gabung(token).map((t) => (t.entry ? { ...t, entry: this._entri(t.entry), ruang: this._ruang(t.entry) } : t));
     const { sim } = this, jalan = sim.playing && !this.turun, sisa = jalan ? sim.sisa() : 0;
     const opsi = { hold: 0.08, transition: 0.4, natural: true, speed: sisa > 6 ? 1.5 : sisa > 2.5 ? 1.25 : 1 };
     this.turun = false;
@@ -120,12 +132,64 @@ export class Pemutar {
     this.saatKata(t);
   }
 
-  // Kamera lurus dari depan; jaraknya disesuaikan agar tangan tidak terpotong di layar sempit.
+  // Ruang yang dipakai tangan selama satu isyarat, paling kecil DEKAT.
+  _ruang(e) {
+    if (this._ruangEntri.has(e)) return this._ruangEntri.get(e);
+    const r = { ...DEKAT };
+    for (const { keypoints: titik } of e.frames) {
+      if (!titik) continue; // tanpa titik sendi: cukup dijaga _kamera
+      for (const sisi of ['left', 'right']) {
+        if (!(titik[`hand_${sisi}`]?.[1] > TURUN)) continue;
+        for (const [nama, [x, y, z]] of Object.entries(titik)) {
+          if (!nama.endsWith(sisi) || !/^(hand|thumb|index|middle|ring|pinky)/.test(nama)) continue;
+          const [s, t] = tampak(x, y, z);
+          r.samping = Math.max(r.samping, s + TEPI);
+          r.atas = Math.max(r.atas, t + TEPI);
+          r.bawah = Math.min(r.bawah, t - TEPI);
+        }
+      }
+    }
+    this._ruangEntri.set(e, r);
+    return r;
+  }
+
+  // Kamera dekat, tapi mundur sebelum isyarat yang lebar/tinggi dimulai. Mundurnya cepat, majunya pelan.
+  _kamera(dt) {
+    const { sim, ruang } = this;
+    if (sim.playing) {
+      const tuju = { ...DEKAT };
+      for (let i = Math.max(0, sim.idx), n = 0, ti; i < sim.steps.length; i++) { // kata sekarang & kata berikutnya
+        if (sim.steps[i].ti === ti) continue;
+        if (++n > 2) break;
+        ti = sim.steps[i].ti;
+        const r = sim.tokens[ti]?.ruang;
+        if (r) { tuju.samping = Math.max(tuju.samping, r.samping); tuju.atas = Math.max(tuju.atas, r.atas); tuju.bawah = Math.min(tuju.bawah, r.bawah); }
+      }
+      this.tuju = tuju;
+    } else if (this.diam === null) this.tuju = DEKAT; // tangan sudah turun
+    const lama = { ...ruang };
+    for (const k of ['samping', 'atas', 'bawah']) {
+      const d = (this.tuju || DEKAT)[k] - ruang[k];
+      ruang[k] += d * (1 - Math.exp(-dt * ((k === 'bawah' ? d < 0 : d > 0) ? 7 : 1.2)));
+    }
+    // Pengaman: jari yang sedang bergerak tidak keluar di samping atau atas layar.
+    const jaga = sim.playing || this.diam !== null; // tangan sedang terangkat
+    if (jaga) this.rig.modelRoot.updateMatrixWorld(true);
+    for (const { bone } of jaga ? this.jari : []) {
+      const [s, t] = tampak(..._titik.setFromMatrixPosition(bone.matrixWorld));
+      ruang.samping = Math.max(ruang.samping, Math.min(JAUH, s + TEPI));
+      ruang.atas = Math.max(ruang.atas, t + TEPI);
+    }
+    if (Object.keys(ruang).some((k) => Math.abs(ruang[k] - lama[k]) > 1e-5)) this._bingkai();
+  }
+
+  // Kamera lurus dari depan; jaraknya disesuaikan agar seluruh ruang di atas terlihat di layar selebar apa pun.
   _bingkai() {
-    const { camera } = this.viewer, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const jarak = Math.max(BINGKAI.tinggi, BINGKAI.lebar / camera.aspect) / 2 / tan;
-    camera.position.set(0, BINGKAI.tengah + 0.06, jarak + 0.15);
-    camera.lookAt(0, BINGKAI.tengah, 0);
+    const { camera } = this.viewer, { samping, atas, bawah } = this.ruang, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tinggi = Math.max(atas - bawah, (2 * samping) / camera.aspect);
+    const y = atas + 0.3 * (tinggi - (atas - bawah)) - tinggi / 2; // sisa tinggi layar lebih banyak untuk bagian bawah
+    camera.position.set(0, y + 0.06, tinggi / 2 / tan);
+    camera.lookAt(0, y, 0);
   }
 }
 
