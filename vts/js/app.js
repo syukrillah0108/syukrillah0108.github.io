@@ -1,9 +1,11 @@
 // Menyambungkan suara -> teks -> gerakan, dan pesan yang diketik. Teks jalan sendiri: tetap tampil walaupun model 3D gagal dimuat.
 import { Suara, chrome } from './suara.js';
 import { Kamus, Ucapan } from './kalimat.js';
+import { ambil, hapus, idBaru, ingatKini, kini as idTerakhir, simpan } from './riwayat.js';
+import { Laci } from './laci.js';
 
 const MODEL = './models/model-kartun.glb';
-const SIMPAN = 200; // gelembung terlama dibuang dari layar bila lebih dari ini
+const SIMPAN = 500; // pesan terbanyak dalam satu obrolan; yang terlama dibuang
 
 const $ = (s) => document.querySelector(s);
 const el = { teks: $('#teks'), status: $('#status'), mic: $('#mic'), label: $('#label'), papan: $('#papan'), muat: $('#muat'), kirim: $('#kirim'), tulis: $('#tulis'), tombolKirim: $('#tombol-kirim') };
@@ -18,10 +20,14 @@ const ucapan = new Map(); // sesi -> { data: Ucapan, gelembung: [p] }
 
 /* ---------- Teks ---------- */
 // Teks terbaru selalu terlihat, kecuali pengguna sedang menggulir ke atas untuk membaca ulang.
-let ikut = true;
+let ikut = true, ukuran = '';
 const keBawah = () => { if (ikut) el.teks.scrollTop = el.teks.scrollHeight; };
-el.teks.addEventListener('scroll', () => { ikut = el.teks.scrollHeight - el.teks.scrollTop - el.teks.clientHeight < 40; }, { passive: true });
-new ResizeObserver(keBawah).observe(el.teks); // bilah alamat muncul/hilang, HP dimiringkan
+const ukur = () => `${el.teks.clientWidth}x${el.teks.clientHeight}`;
+el.teks.addEventListener('scroll', () => {
+  if (ukur() !== ukuran) return; // layar baru berubah ukuran, bukan digulir pengguna
+  ikut = el.teks.scrollHeight - el.teks.scrollTop - el.teks.clientHeight < 40;
+}, { passive: true });
+new ResizeObserver(() => { ukuran = ukur(); keBawah(); }).observe(el.teks); // papan ketik terbuka, HP dimiringkan
 
 // Gelembung baru di paling bawah. dari: 'suara' (yang bicara, kiri) | 'ketik' (yang menulis, kanan)
 function gelembung(dari) {
@@ -35,6 +41,7 @@ function gelembung(dari) {
 }
 
 function terima(sesi, potongan) {
+  if (sesi <= batas) return; // sisa ucapan dari obrolan sebelumnya
   let u = ucapan.get(sesi);
   if (!u) {
     if (!potongan.length) return;
@@ -63,6 +70,7 @@ function tulis(u) {
   });
   for (const p of u.gelembung.splice(kalimat.length)) p.remove();
   keBawah();
+  catat();
 }
 
 function sorot(token) {
@@ -82,6 +90,7 @@ el.kirim.addEventListener('submit', (e) => {
   el.tulis.value = '';
   ikut = true;
   keBawah();
+  catat();
 });
 el.tulis.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
@@ -89,6 +98,60 @@ el.tulis.addEventListener('keydown', (e) => {
   el.kirim.requestSubmit();
 });
 el.tombolKirim.addEventListener('pointerdown', (e) => e.preventDefault()); // papan ketik HP tidak tertutup saat mengirim
+
+/* ---------- Riwayat ---------- */
+const kosong = el.teks.querySelector('.kosong');
+let obrolan = { id: idBaru(), judul: '' }, batas = 0, tunda = 0; // batas: sesi suara terakhir milik obrolan sebelumnya
+
+// Simpan isi layar sebentar lagi; teks sementara berubah beberapa kali per detik.
+function catat() { tunda ||= setTimeout(catatKini, 400); }
+function catatKini() {
+  if (!tunda) return;
+  clearTimeout(tunda);
+  tunda = 0;
+  const pesan = [...el.teks.querySelectorAll('.suara, .ketik')].map((p) => ({ dari: p.className, teks: p.textContent }));
+  if (!pesan.length) { hapus(obrolan.id); return; }
+  if (!obrolan.judul || pesan.length < SIMPAN) obrolan.judul = pesan[0].teks.replace(/\s+/g, ' ').slice(0, 80);
+  simpan({ ...obrolan, ubah: Date.now(), pesan });
+  ingatKini(obrolan.id);
+}
+addEventListener('pagehide', catatKini);
+document.addEventListener('visibilitychange', () => { if (document.hidden) catatKini(); });
+
+// Tampilkan obrolan lama, atau mulai yang baru (tanpa isi).
+function tampilkan(lama) {
+  catatKini();
+  batas = suara.sesi;
+  ucapan.clear();
+  pemutar?.kosongkan();
+  obrolan = lama ? { id: lama.id, judul: lama.judul } : { id: idBaru(), judul: '' };
+  ingatKini(obrolan.id);
+  el.teks.replaceChildren(...(lama ? lama.pesan.map(({ dari, teks }) => {
+    const p = document.createElement('p');
+    p.className = dari === 'ketik' ? 'ketik' : 'suara';
+    p.textContent = teks;
+    return p;
+  }) : [kosong]));
+  ikut = true;
+  keBawah();
+}
+
+new Laci($('#riwayat'), $('#tombol-riwayat'), {
+  aktif: () => { catatKini(); return obrolan.id; },
+  saatBaru() { tampilkan(null); suara.ulang(); },
+  saatBuka(id) {
+    const lama = id !== obrolan.id && ambil(id);
+    if (!lama) return;
+    suara.berhenti(); // membaca obrolan lama: suara sekitar jangan ikut tercatat di sana
+    tampilkan(lama);
+  },
+  saatHapus(id) {
+    if (id && id !== obrolan.id) return;
+    clearTimeout(tunda); tunda = 0; // jangan sampai tersimpan lagi
+    tampilkan(null);
+    suara.ulang();
+  },
+});
 
 /* ---------- Gerakan ---------- */
 function gerakkan() {
@@ -143,6 +206,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && su
 el.mic.addEventListener('click', () => (suara.aktif ? suara.berhenti() : suara.mulai()));
 
 /* ---------- Mulai ---------- */
+const terakhir = idTerakhir() && ambil(idTerakhir()); // halaman dimuat ulang: lanjutkan
+if (terakhir) tampilkan(terakhir);
 el.mic.disabled = true;
 try {
   const [daftar, umum] = await Promise.all([json('./label/daftar.json'), json('./kamus.json')]);

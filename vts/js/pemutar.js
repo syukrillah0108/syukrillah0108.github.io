@@ -120,6 +120,9 @@ export class Pemutar {
     }
   }
 
+  // Buang antrean; kata yang sedang diperagakan diselesaikan dulu.
+  kosongkan() { if (this.sim?.playing && !this.turun) this.sim.lompat(0); }
+
   _santai() {
     this.turun = true;
     this.sim.play([JEDA, { kind: 'word', diam: true, entry: this.pulang }], { hold: 0, transition: 0.7, natural: true, speed: 1 });

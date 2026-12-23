@@ -33,6 +33,9 @@ export class Suara {
     this.saatStatus('mati');
   }
 
+  // Mulai sesi baru tanpa mematikan mic (obrolan baru). onend menyalakannya lagi.
+  ulang() { if (this.aktif) this.rec?.abort(); }
+
   _nyalakan() {
     const rec = (this.rec = new API()), sesi = ++this.sesi;
     rec.lang = 'id-ID';

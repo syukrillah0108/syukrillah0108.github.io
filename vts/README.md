@@ -10,6 +10,7 @@ gerakan bahasa isyarat (model 3D) secara langsung, dan balasannya diketik. Halam
 - Bila ucapan terlalu cepat, gerakan dipercepat, lalu kata yang sudah terlalu lama tertinggal dilompati. Teksnya tetap lengkap.
 
 Suara diolah oleh layanan pengenal suara Chrome, jadi butuh internet. Halaman ini tidak merekam atau menyimpan suara.
+Teks obrolan disimpan di browser perangkat itu saja (`localStorage`), dan bisa dihapus satu per satu atau semuanya.
 Gerakan mengikuti urutan kata bahasa Indonesia, jadi ini alat bantu, bukan terjemahan tata bahasa isyarat yang lengkap.
 
 ## Menjalankan di komputer
@@ -40,6 +41,7 @@ Imbuhan dilepas otomatis bila kata dasarnya punya label (membuka → buka).
 | Lokasi | Isi |
 |---|---|
 | `js/app.js` | Menyambungkan suara, chat, dan gerakan |
+| `js/riwayat.js`, `js/laci.js` | Penyimpanan riwayat obrolan dan laci sampingnya (tombol kiri atas) |
 | `js/suara.js` | Pengenal suara Chrome |
 | `js/kalimat.js` | Memilih kata mana yang digerakkan |
 | `js/pemutar.js` | Model 3D dan antrean gerakan |

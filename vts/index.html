@@ -17,6 +17,9 @@
   <main>
     <section class="panggung" aria-label="Peraga isyarat">
       <div id="model"></div>
+      <button id="tombol-riwayat" type="button" aria-label="Riwayat obrolan" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10"/></svg>
+      </button>
       <label class="pilih">Isyarat <select id="label"></select></label>
       <p id="papan"></p>
       <p id="muat">Memuat model 3D…</p>
@@ -36,5 +39,17 @@
       </form>
     </section>
   </main>
+
+  <dialog id="riwayat" aria-labelledby="judul-riwayat">
+    <div class="laci">
+      <header>
+        <h2 id="judul-riwayat">Riwayat obrolan</h2>
+        <button type="button" data-aksi="tutup" aria-label="Tutup riwayat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <button type="button" class="baru" data-aksi="baru" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Obrolan baru</button>
+      <div class="daftar"></div>
+      <div class="kaki"></div>
+    </div>
+  </dialog>
 </body>
 </html>
