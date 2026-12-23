@@ -1,9 +1,27 @@
-// Pengenal suara Chrome (Web Speech API) yang terus menyala selama mic aktif.
+// Pengenal suara Chrome (Web Speech API) yang terus menyala selama aktif. Sumbernya mic, atau suara tab lain (komputer saja).
 const API = window.SpeechRecognition || window.webkitSpeechRecognition;
 const merek = navigator.userAgentData?.brands?.map((b) => b.brand) || [];
 const ANDROID = /Android/i.test(navigator.userAgent);
 
 export const chrome = !!API && merek.includes('Google Chrome');
+
+// Mendengarkan tab butuh start(jalur). Chrome lama diam-diam memakai mic, jadi versinya harus dipastikan.
+const versi = Number(navigator.userAgentData?.brands?.find((b) => b.brand === 'Google Chrome')?.version) || 0;
+export const bisaTab = chrome && !ANDROID && versi >= 135 && !!navigator.mediaDevices?.getDisplayMedia;
+
+// Pengguna memilih tab yang didengarkan. Mengembalikan jalur suaranya, atau null bila suaranya tidak ikut dibagikan.
+export async function pilihTab() {
+  const controller = window.CaptureController && new CaptureController();
+  controller?.setFocusBehavior('no-focus-change'); // tetap di halaman ini, tidak pindah ke tab yang dipilih
+  const aliran = await navigator.mediaDevices.getDisplayMedia({
+    ...(controller && { controller }),
+    video: { displaySurface: 'browser' }, // wajib diminta, langsung dimatikan di bawah
+    audio: { suppressLocalAudioPlayback: false, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', systemAudio: 'include',
+  });
+  for (const v of aliran.getVideoTracks()) v.stop();
+  return aliran.getAudioTracks()[0] || null;
+}
 
 const FATAL = {
   'not-allowed': 'Izin mic ditolak. Izinkan mic untuk situs ini di setelan Chrome.',
@@ -15,25 +33,31 @@ const FATAL = {
 export class Suara {
   // saatTeks(sesi, [{ teks, final }]), saatStatus(kode, pesan) dengan kode: mati | mulai | dengar | putus | galat
   constructor({ saatTeks, saatStatus }) {
-    Object.assign(this, { saatTeks, saatStatus, aktif: false, sesi: 0, gagal: 0 });
+    Object.assign(this, { saatTeks, saatStatus, aktif: false, sesi: 0, gagal: 0, jalur: null });
   }
 
-  mulai() {
+  // jalur: suara tab dari pilihTab(); tanpa itu memakai mic
+  mulai(jalur = null) {
     if (this.aktif) return;
     this.aktif = true;
+    this.jalur = jalur;
+    if (jalur) jalur.onended = () => { if (this.jalur === jalur) this.berhenti('Tab berhenti dibagikan.'); };
     this.gagal = 0;
     this.saatStatus('mulai');
     this._nyalakan();
   }
 
-  berhenti() {
+  berhenti(pesan = this.jalur ? 'Berhenti mendengarkan tab.' : undefined) {
     this.aktif = false;
     clearTimeout(this._ulang);
     this.rec?.stop(); // hasil terakhir masih dikirim sebelum onend
-    this.saatStatus('mati');
+    this._lepas();
+    this.saatStatus('mati', pesan);
   }
 
-  // Mulai sesi baru tanpa mematikan mic (obrolan baru). onend menyalakannya lagi.
+  _lepas() { this.jalur?.stop(); this.jalur = null; }
+
+  // Mulai sesi baru tanpa berhenti mendengarkan (obrolan baru). onend menyalakannya lagi.
   ulang() { if (this.aktif) this.rec?.abort(); }
 
   _nyalakan() {
@@ -54,13 +78,19 @@ export class Suara {
       // Sesi bisa berakhir tanpa menyatakan kata terakhirnya final.
       if (potongan.some((p) => !p.final)) this.saatTeks(sesi, potongan.map((p) => ({ ...p, final: true })));
       if (this.rec !== rec || !this.aktif) return;
-      if (FATAL[salah]) { this.aktif = false; this.saatStatus('galat', FATAL[salah]); return; }
+      if (FATAL[salah]) {
+        const pesan = this.jalur && salah !== 'language-not-supported' ? 'Suara tab tidak bisa didengarkan. Coba pilih tabnya lagi.' : FATAL[salah];
+        this.aktif = false;
+        this._lepas();
+        this.saatStatus('galat', pesan);
+        return;
+      }
       const biasa = !salah || salah === 'no-speech' || salah === 'aborted';
       this.gagal = biasa ? 0 : this.gagal + 1;
       if (!biasa) this.saatStatus('putus', salah === 'network' ? 'Internet terputus, mencoba lagi…' : 'Terputus, mencoba lagi…');
       this._ulang = setTimeout(() => this.aktif && this._nyalakan(), biasa ? 150 : Math.min(8000, 500 * 2 ** this.gagal));
     };
-    try { rec.start(); } catch { this._ulang = setTimeout(() => this.aktif && this._nyalakan(), 500); }
+    try { if (this.jalur) rec.start(this.jalur); else rec.start(); } catch { this._ulang = setTimeout(() => this.aktif && this._nyalakan(), 500); }
   }
 }
 

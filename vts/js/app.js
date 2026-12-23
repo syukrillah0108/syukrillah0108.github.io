@@ -1,5 +1,5 @@
 // Menyambungkan suara -> teks -> gerakan, dan pesan yang diketik. Teks jalan sendiri: tetap tampil walaupun model 3D gagal dimuat.
-import { Suara, chrome } from './suara.js';
+import { Suara, bisaTab, chrome, pilihTab } from './suara.js';
 import { Kamus, Ucapan } from './kalimat.js';
 import { ambil, hapus, idBaru, ingatKini, kini as idTerakhir, simpan } from './riwayat.js';
 import { Laci } from './laci.js';
@@ -8,7 +8,7 @@ const MODEL = './models/model-kartun.glb';
 const SIMPAN = 500; // pesan terbanyak dalam satu obrolan; yang terlama dibuang
 
 const $ = (s) => document.querySelector(s);
-const el = { teks: $('#teks'), status: $('#status'), mic: $('#mic'), label: $('#label'), papan: $('#papan'), muat: $('#muat'), kirim: $('#kirim'), tulis: $('#tulis'), tombolKirim: $('#tombol-kirim') };
+const el = { teks: $('#teks'), status: $('#status'), mic: $('#mic'), tab: $('#tab'), label: $('#label'), papan: $('#papan'), muat: $('#muat'), kirim: $('#kirim'), tulis: $('#tulis'), tombolKirim: $('#tombol-kirim') };
 const json = async (url) => {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url} tidak ditemukan`);
@@ -179,17 +179,21 @@ async function pakaiLabel(berkas) {
   try { localStorage.setItem('vts-label', berkas); } catch { /* penyimpanan diblokir */ }
 }
 
-/* ---------- Mic ---------- */
+/* ---------- Mic & suara tab ---------- */
+function keadaan(teks, galat = false) { el.status.textContent = teks; el.status.classList.toggle('galat', galat); }
+
 const suara = new Suara({
   saatTeks: terima,
   saatStatus(kode, pesan) {
     const nyala = kode !== 'mati' && kode !== 'galat';
-    el.mic.setAttribute('aria-pressed', nyala);
-    el.mic.setAttribute('aria-label', nyala ? 'Matikan mic' : 'Nyalakan mic');
-    if (kode === 'dengar' || !nyala) el.mic.classList.toggle('dengar', nyala);
+    const tab = nyala && !!suara.jalur, mic = nyala && !tab;
+    el.mic.setAttribute('aria-pressed', mic);
+    el.mic.setAttribute('aria-label', mic ? 'Matikan mic' : 'Nyalakan mic');
+    el.tab.setAttribute('aria-pressed', tab);
+    el.tab.querySelector('span').textContent = tab ? 'Berhenti' : 'Dengarkan tab';
+    if (kode === 'dengar' || !mic) el.mic.classList.toggle('dengar', mic);
     if (kode === 'putus') el.mic.classList.remove('dengar');
-    el.status.textContent = pesan || { mati: 'Mic mati.', mulai: 'Menyalakan mic…', dengar: 'Mendengarkan…' }[kode];
-    el.status.classList.toggle('galat', kode === 'galat' || kode === 'putus');
+    keadaan(pesan || { mati: 'Mic mati.', mulai: tab ? 'Menyambungkan ke tab…' : 'Menyalakan mic…', dengar: tab ? 'Mendengarkan tab…' : 'Mendengarkan…' }[kode], kode === 'galat' || kode === 'putus');
     layarNyala(nyala);
   },
 });
@@ -203,7 +207,24 @@ async function layarNyala(ya) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && suara.aktif) layarNyala(true); });
 
-el.mic.addEventListener('click', () => (suara.aktif ? suara.berhenti() : suara.mulai()));
+// Hanya satu sumber yang didengarkan: menyalakan yang satu mematikan yang lain.
+function dengarkan(jalur) { if (suara.aktif) suara.berhenti(); suara.mulai(jalur); }
+el.mic.addEventListener('click', () => (suara.aktif && !suara.jalur ? suara.berhenti() : dengarkan()));
+
+el.tab.hidden = !bisaTab;
+el.tab.addEventListener('click', async () => {
+  if (suara.jalur) { suara.berhenti(); return; }
+  el.tab.disabled = true; // jendela pilihan tab sedang terbuka
+  try {
+    const jalur = await pilihTab();
+    if (jalur) dengarkan(jalur);
+    else keadaan('Suaranya tidak ikut dibagikan. Ulangi, pilih tab, lalu nyalakan "Bagikan juga audio tab".', true);
+  } catch (e) {
+    if (e.name !== 'NotAllowedError') { console.error(e); keadaan('Suara tab tidak bisa diambil.', true); }
+    else if (!suara.aktif) keadaan('Tidak jadi mendengarkan tab.');
+  }
+  el.tab.disabled = false;
+});
 
 /* ---------- Mulai ---------- */
 const terakhir = idTerakhir() && ambil(idTerakhir()); // halaman dimuat ulang: lanjutkan

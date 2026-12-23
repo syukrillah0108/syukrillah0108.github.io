@@ -6,6 +6,9 @@ gerakan bahasa isyarat (model 3D) secara langsung, dan balasannya diketik. Halam
 
 - Tampilannya seperti chat: ucapan di kiri, pesan yang diketik di kanan. Pesan yang diketik tidak diperagakan.
 - Kata yang sedang diperagakan disorot kuning.
+- Di Chrome komputer (versi 135+), tombol **Dengarkan tab** mengambil suara dari tab lain, misalnya Google Meet atau YouTube.
+  Pilih tabnya dan nyalakan "Bagikan juga audio tab". Letakkan kedua jendela berdampingan, karena model 3D berhenti
+  bergerak selama halaman ini tertutup. Suara pengguna sendiri tidak ikut terdengar.
 - Kata yang belum punya gerakan ditampilkan sebagai tulisan di depan model.
 - Bila ucapan terlalu cepat, gerakan dipercepat, lalu kata yang sudah terlalu lama tertinggal dilompati. Teksnya tetap lengkap.
 
