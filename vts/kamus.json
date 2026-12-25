@@ -15,10 +15,17 @@
     "makasih": "terima kasih", "hai": "halo", "capek": "lelah", "gembira": "senang", "kasihan": "belas kasihan",
     "nol": "0", "satu": "1", "dua": "2", "tiga": "3", "empat": "4", "lima": "5", "enam": "6", "tujuh": "7", "delapan": "8",
     "sembilan": "9", "sepuluh": "10",
+    "sebelas": "11", "dua belas": "12", "tiga belas": "13", "empat belas": "14", "lima belas": "15",
+    "enam belas": "16", "tujuh belas": "17", "delapan belas": "18", "sembilan belas": "19",
+    "dua puluh": "20", "tiga puluh": "30", "empat puluh": "40", "lima puluh": "50",
+    "enam puluh": "60", "tujuh puluh": "70", "delapan puluh": "80", "sembilan puluh": "90",
+    "dua puluh satu": "21", "dua puluh dua": "22", "dua puluh tiga": "23", "dua puluh empat": "24",
+    "dua puluh lima": "25", "dua puluh enam": "26", "dua puluh tujuh": "27", "dua puluh delapan": "28", "dua puluh sembilan": "29",
     "lihat": "melihat", "baca": "membaca", "tulis": "menulis", "bicara": "berbicara"
   },
   "jangan_potong": [
     "beruang", "berikut", "berikutnya", "menarik", "sebelum", "sebelumnya", "setelah", "setelahnya", "sesudah", "sesudahnya",
-    "sebaiknya", "perbaikan", "memperbaiki", "diperbaiki", "penduduk", "kedudukan", "peringatan", "memperingati", "kekasih"
+    "sebaiknya", "perbaikan", "memperbaiki", "diperbaiki", "penduduk", "kedudukan", "peringatan", "memperingati", "kekasih", "kasihan",
+    "maupun", "beringin", "empati", "bersatu", "persatuan", "kesatuan"
   ]
 }

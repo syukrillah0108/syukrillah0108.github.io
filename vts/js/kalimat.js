@@ -1,4 +1,5 @@
 // Ucapan -> daftar gerakan. Tidak semua kata digerakkan: kata tugas dilewati dan imbuhan dilepas (lihat kamus.json).
+// Bila berkas labelnya punya isyarat imbuhan (SIBI), imbuhan yang dilepas ikut diperagakan: membacakan -> me- baca -kan.
 
 export const rapikan = (s) => String(s).toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 
@@ -9,13 +10,21 @@ export class Kamus {
   // entri: isi "entries" berkas label; kamus: isi kamus.json
   constructor(entri, kamus) {
     this.label = new Map();
-    for (const e of entri) if (e.frames?.length) this.label.set(rapikan(e.label), e);
+    this.imbuhan = new Map(); // "me-", "-kan", ... dari label "Awalan me", "Akhiran kan", "Partikel lah"
+    for (const e of entri) {
+      if (!e.frames?.length) continue;
+      const l = rapikan(e.label), [, jenis, isi] = l.match(/^(awalan|akhiran|partikel) (\S+)$/) || [];
+      if (jenis) this.imbuhan.set(jenis === 'awalan' ? `${isi}-` : `-${isi}`, e);
+      else this.label.set(l, e);
+    }
+    if (this.imbuhan.has('-pun')) this.label.set('pun', this.imbuhan.get('-pun')); // biasanya ditulis terpisah
+    this.akhiran = [...new Set([...AKHIR, ...[...this.imbuhan.keys()].filter((k) => k[0] === '-').map((k) => k.slice(1))])];
     this.lewati = new Set(kamus.lewati);
     this.utuh = new Set(kamus.jangan_potong);
     this.samakan = new Map(Object.entries(kamus.samakan));
     // Awal frasa ("selamat" dari "selamat pagi"): jangan diputuskan sebelum kata berikutnya terdengar.
     this.awalFrasa = new Set();
-    for (const l of this.label.keys()) {
+    for (const l of [...this.label.keys(), ...[...this.samakan.keys()].filter((s) => this.cari(s))]) {
       const k = l.split(' ');
       for (let n = 1; n < k.length; n++) this.awalFrasa.add(k.slice(0, n).join(' '));
     }
@@ -26,11 +35,15 @@ export class Kamus {
   }
 
   // "membuka" -> buka, "teman-teman" -> teman. Hanya diterima bila hasilnya memang punya label.
+  // Hasil: daftar entri menurut urutan peragaan (awalan, kata dasar, akhiran), atau undefined.
   cariDasar(kata) {
     if (this.utuh.has(kata)) return undefined;
     const [a, b] = kata.split('-');
-    if (b && a === b) return this.cari(a) || this.cariDasar(a);
-    for (const d of dasar(kata)) { const e = this.cari(d); if (e) return e; }
+    if (b && a === b) { const e = this.cari(a); return e ? [e] : this.cariDasar(a); }
+    for (const [akar, { awal, akhir }] of dasar(kata, this.akhiran)) {
+      const e = this.cari(akar);
+      if (e) return [...awal.map((x) => this.imbuhan.get(`${x}-`)), e, ...akhir.map((x) => this.imbuhan.get(`-${x}`))].filter(Boolean);
+    }
     return undefined;
   }
 
@@ -48,8 +61,8 @@ export class Kamus {
       const tanya = TANYA.has(teks) || TANYA.has(this.samakan.get(teks)) || (teks.endsWith('kah') && !!this.cari(teks.slice(0, -3))); // bisakah, maukah
       if (entry) token.push({ ...t, entry, tanya });
       else if (this.lewati.has(teks)) { if (tanya) token.push({ ...t, tanya, lewati: true }); }
-      else if (/^\d+$/.test(teks)) for (const d of teks) token.push({ ...t, text: d, entry: this.label.get(d) });
-      else if (teks) token.push({ ...t, entry: this.cariDasar(teks), tanya });
+      else if (/^\d+$/.test(teks) && [...teks].every((d) => this.label.has(d))) for (const d of teks) token.push({ ...t, text: d, entry: this.label.get(d) });
+      else if (teks) for (const e of this.cariDasar(teks) || [undefined]) token.push({ ...t, entry: e, tanya });
       i += n;
     }
     return { token, sampai: i };
@@ -57,21 +70,26 @@ export class Kamus {
 }
 
 const AKHIR = ['nya', 'lah', 'kah', 'ku', 'mu', 'kan', 'an', 'i'];
+const LEPAS = new Set(['nya', 'lah', 'kah', 'ku', 'mu', 'pun']); // hanya menempel, tidak mengubah arti kata dasarnya
 const AWAL = [
   [/^(di|ter|ber|se|ke|per|pe)/, ''], [/^memper/, ''], [/^(me|pe)ng(?=[aiueoghk])/, ''], [/^(me|pe)ng/, 'k'], [/^(me|pe)ny/, 's'],
   [/^(me|pe)m(?=[bfp])/, ''], [/^(me|pe)m/, 'p'], [/^(me|pe)n(?=[cdjt])/, ''], [/^(me|pe)n/, 't'], [/^(me|pe)/, ''],
 ];
 
-// Semua kemungkinan kata dasar, dari yang paling sedikit dipotong. Minimal 4 huruf agar tidak salah tebak.
-function dasar(kata) {
-  const hasil = new Set(), tanpaAkhir = [kata];
-  for (let n = 0; n < tanpaAkhir.length; n++) for (const a of AKHIR) if (tanpaAkhir[n].endsWith(a)) tanpaAkhir.push(tanpaAkhir[n].slice(0, -a.length));
-  for (const k of tanpaAkhir) {
-    hasil.add(k);
-    for (const [re, ganti] of AWAL) if (re.test(k)) hasil.add(k.replace(re, ganti));
+// Semua kemungkinan kata dasar beserta imbuhan yang dilepas, dari yang paling sedikit dipotong: Map akar -> { awal, akhir }.
+// Kata dasar minimal 4 huruf agar tidak salah tebak, atau 3 huruf bila yang dilepas hanya LEPAS (ibunya, maukah).
+function dasar(kata, akhiran) {
+  const hasil = new Map(), tanpaAkhir = [[kata, []]];
+  const catat = (akar, awal, akhir) => {
+    const min = !awal.length && akhir.every((a) => LEPAS.has(a)) ? 3 : 4;
+    if (akar !== kata && akar.length >= min && !hasil.has(akar)) hasil.set(akar, { awal, akhir });
+  };
+  for (const [k, akhir] of tanpaAkhir) for (const a of akhiran) if (k.endsWith(a)) tanpaAkhir.push([k.slice(0, -a.length), [a, ...akhir]]); // ikut bertambah selama diputar
+  for (const [k, akhir] of tanpaAkhir) {
+    catat(k, [], akhir);
+    for (const [re, ganti] of AWAL) { const m = k.match(re); if (m) catat(k.replace(re, ganti), m[0] === 'memper' ? ['me', 'per'] : [m[1]], akhir); }
   }
-  hasil.delete(kata);
-  return [...hasil].filter((k) => k.length >= 4);
+  return hasil;
 }
 
 /* Ucapan yang masih berjalan. Chrome sering meralat kata terakhir, jadi sebuah kata baru digerakkan bila sudah bertahan

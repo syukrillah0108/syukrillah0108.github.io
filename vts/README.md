@@ -5,6 +5,7 @@ gerakan bahasa isyarat (model 3D) secara langsung, dan balasannya diketik. Halam
 **Google Chrome** di Android atau komputer.
 
 - Tampilannya seperti chat: ucapan di kiri, pesan yang diketik di kanan. Pesan yang diketik tidak diperagakan.
+- Bahasa isyaratnya dipilih di kanan atas: **BISINDO** (265 label) atau **SIBI** (120 label). Pilihan terakhir diingat.
 - Kata yang sedang diperagakan disorot kuning.
 - Di Chrome komputer (versi 135+), tombol **Dengarkan tab** mengambil suara dari tab lain, misalnya Google Meet atau YouTube.
   Pilih tabnya dan nyalakan "Bagikan juga audio tab". Letakkan kedua jendela berdampingan, karena model 3D berhenti
@@ -40,6 +41,10 @@ Nama di pilihan diambil dari nama berkas. Memperbarui label cukup dengan menimpa
 
 Imbuhan dilepas otomatis bila kata dasarnya punya label (membuka → buka).
 
+Bila berkas labelnya punya isyarat imbuhan, seperti SIBI, imbuhan itu ikut diperagakan: membacakan → me- + baca + -kan.
+Label imbuhan dikenali dari namanya: `Awalan me`, `Akhiran kan`, `Partikel lah`. Imbuhan yang belum punya label (per-, -ku, -mu)
+dilewati.
+
 ## Isi folder
 | Lokasi | Isi |
 |---|---|
@@ -57,8 +62,8 @@ Gerakan dibuat dengan mengacu pada sumber berikut. Sumber tiap label tercatat di
 
 | Sumber | Lisensi | Label |
 |---|---|---|
-| Wikimedia Commons (Wikibility/Badak Ironman) | CC BY-SA 4.0 | 74 |
-| Kaggle "BISINDO-Native" (Mahardika Pratama) | Apache 2.0 | 61 |
+| Wikimedia Commons (Wikibility/Badak Ironman; "Disabilitas": Wikibility/Angphotorion) | CC BY-SA 4.0 | 75 |
+| Kaggle "BISINDO-Native" (Mahardika Pratama) | Apache 2.0 | 63 |
 | Kaggle "Dataset_Bisindo_Video_Fixed" (Carlen Asadel Axelle) | MIT | 41 |
 | Kaggle "BISINDO 40 Kata mp4" (anggiyohanespardede) | MIT | 37 |
 | Kaggle WL-BISINDO, varian Banten (Kindy dkk. 2025) | CC BY-NC 4.0 | 22 |
@@ -67,3 +72,13 @@ Gerakan dibuat dengan mengacu pada sumber berikut. Sumber tiap label tercatat di
 | Kaggle "Dataset Bahasa Isyarat Dinamis (BISINDO)" (Muhammad Rizki Ramadan) | MIT | 5 |
 | Kaggle "dataset bisindo" (Aulia Rizki) | MIT | 3 |
 | Kaggle "Bahasa Isyarat Indonesia Dinamis" (muhammaddhiaulhaq) | MIT | 3 |
+
+## Sumber label SIBI
+| Sumber | Lisensi | Label |
+|---|---|---|
+| Kaggle "Indonesian Sign Number Video Dataset" (Nadila Arsyifa) | CC BY 4.0 | 36 |
+| Kaggle "SIBI video-keypoint pair" (Elvin Sestomi) | MIT | 30 |
+| Kamus SIBI, Lembaga Litbang SIBI & Kemdikbud (pmpk.kemdikbud.go.id/sibi) | Hak cipta dilindungi; hanya rujukan bentuk isyarat | 26 |
+| Kaggle "SIBI Sign Language" (Yuli Mulia Dinah) | CC BY 4.0 | 11 |
+| Kaggle "SIBI dataset VideoMAE" (Lucky Immanuel) | CC0 | 9 |
+| Kaggle "dataset-sibi" (zakiahmadbasyary) | CC BY-SA 4.0 | 8 |

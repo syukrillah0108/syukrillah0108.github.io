@@ -134,14 +134,16 @@ export class Simulator {
     return this.steps.reduce((t, s, i) => t + (i > this.idx && s.ti !== kini ? (s.wait ?? s.dur + s.hold) : 0), 0);
   }
 
-  // Tertinggal terlalu jauh: buang token tertua yang belum diputar sampai sisanya paling lama `detik`.
+  // Tertinggal terlalu jauh: buang kata tertua yang belum diputar sampai sisanya paling lama `detik`.
+  // Satu kata bisa terdiri dari beberapa token (imbuhan, angka): dibuang atau diselesaikan utuh.
   lompat(detik) {
-    let a = this.idx + 1, b;
-    while (this.steps[a]?.ti === this.steps[this.idx]?.ti) a++;
-    b = a;
-    while (b < this.steps.length && this.sisa() > detik) {
-      const { ti } = this.steps[b];
-      while (this.steps[b]?.ti === ti) this.steps.splice(b, 1);
+    const milik = (s) => { const t = this.tokens[s.ti]; return t?.kata === undefined ? s.ti : `${t.sesi}/${t.kata}`; };
+    const { steps } = this, kini = steps[this.idx] && milik(steps[this.idx]);
+    let a = this.idx + 1;
+    while (a < steps.length && milik(steps[a]) === kini) a++;
+    while (a < steps.length && this.sisa() > detik) {
+      const buang = milik(steps[a]);
+      while (a < steps.length && milik(steps[a]) === buang) steps.splice(a, 1);
     }
     if (this._job?.i >= a) this._job = null;
     const s = this.steps[a];
