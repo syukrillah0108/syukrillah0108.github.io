@@ -243,6 +243,7 @@ export class Viewer {
     if (this.controls) this.controls.update();
     // Gerakan khusus tampilan (tanya.js, idle.js), dilepas lagi setelah digambar.
     const asked = this.ask?.apply(dt), moved = this.idle?.apply(dt);
+    this.kain?.apply(dt); // kain & rambut mengikuti pose akhir (kain.js)
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
     if (moved) this.idle.restore();

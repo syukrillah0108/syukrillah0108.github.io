@@ -5,6 +5,7 @@ import { Rig } from './gerak/rig.js';
 import { Simulator } from './gerak/sim.js';
 import { Idle } from './gerak/idle.js';
 import { Ask } from './gerak/tanya.js';
+import { Kain } from './gerak/kain.js';
 import { PoseConverter } from './gerak/convert.js';
 import { describe, isRangka, skeletonRig } from './gerak/rangka.js';
 
@@ -54,6 +55,7 @@ export class Pemutar {
     });
     viewer.idle = new Idle(() => true); viewer.idle.setRig(this.rig);
     viewer.ask = new Ask(() => this.sim.ask); viewer.ask.setRig(this.rig);
+    try { viewer.kain = new Kain(this.rig, viewer.idle); } catch (e) { console.warn('Gerak kain tidak aktif:', e); }
     viewer.frameCallbacks.add((dt) => {
       this.sim.update(dt);
       this._kamera(dt);

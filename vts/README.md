@@ -10,6 +10,8 @@ gerakan bahasa isyarat (model 3D) secara langsung, dan balasannya diketik. Halam
 - Di Chrome komputer (versi 135+), tombol **Dengarkan tab** mengambil suara dari tab lain, misalnya Google Meet atau YouTube.
   Pilih tabnya dan nyalakan "Bagikan juga audio tab". Letakkan kedua jendela berdampingan, karena model 3D berhenti
   bergerak selama halaman ini tertutup. Suara pengguna sendiri tidak ikut terdengar.
+- Pakaian dan rambut ikut bergerak: ujung lengan jas jatuh dan bersandar di pergelangan saat lengan diangkat, dasi berayun,
+  badan jas terangkat, dan rambut sedikit terlambat dari kepala. Besarnya diatur di bagian atas `js/gerak/kain.js`.
 - Kata yang belum punya gerakan ditampilkan sebagai tulisan di depan model.
 - Bila ucapan terlalu cepat, gerakan dipercepat, lalu kata yang sudah terlalu lama tertinggal dilompati. Teksnya tetap lengkap.
 
@@ -53,7 +55,7 @@ dilewati.
 | `js/suara.js` | Pengenal suara Chrome |
 | `js/kalimat.js` | Memilih kata mana yang digerakkan |
 | `js/pemutar.js` | Model 3D dan antrean gerakan |
-| `js/gerak/` | Mesin gerak dari studio (`sim.js` disesuaikan untuk ucapan langsung) |
+| `js/gerak/` | Mesin gerak dari studio (`sim.js` disesuaikan untuk ucapan langsung; `kain.js` dan pemanggilnya di `viewer.js` hanya ada di sini) |
 | `models/` | Model 3D. Nama berkasnya diatur di `js/app.js` |
 | `lib/three/` | three.js 0.186.1 (MIT) |
 
